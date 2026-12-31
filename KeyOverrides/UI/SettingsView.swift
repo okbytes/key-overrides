@@ -34,6 +34,12 @@ struct SettingsView: View {
             Section {
                 Toggle("Launch at login", isOn: launchAtLogin)
                 launchDetail
+                Toggle(isOn: $model.showInMenuBar) {
+                    Text("Show in menu bar")
+                    if !model.showInMenuBar {
+                        Text("Open Key Overrides again to get back to Settings.")
+                    }
+                }
             } footer: {
                 Text(Self.versionLabel)
                     .frame(maxWidth: .infinity, alignment: .leading)

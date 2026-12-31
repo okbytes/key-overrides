@@ -13,6 +13,7 @@ final class AppModel {
         static let capsLock = "capsLockOverride"
         static let rightCommand = "rightCommandOverride"
         static let rightOption = "rightOptionOverride"
+        static let showInMenuBar = "showInMenuBar"
     }
 
     var overrides: KeyOverrides {
@@ -24,6 +25,11 @@ final class AppModel {
         }
     }
 
+    /// The icon's visibility; dragging it out of the menu bar turns this off too.
+    var showInMenuBar: Bool {
+        didSet { defaults.set(showInMenuBar, forKey: Key.showInMenuBar) }
+    }
+
     private init() {
         // Masked to the four left-side bits a switch can set, whatever the stored number is.
         let defaults = defaults
@@ -31,6 +37,7 @@ final class AppModel {
         overrides = KeyOverrides(
             capsLock: stored(Key.capsLock), rightCommand: stored(Key.rightCommand),
             rightOption: stored(Key.rightOption))
+        showInMenuBar = defaults.object(forKey: Key.showInMenuBar) as? Bool ?? true
     }
 
     func start() {

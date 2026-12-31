@@ -19,7 +19,7 @@ Read [`docs/key-remap.md`](docs/key-remap.md) before touching `Helper/` or `KeyO
 ## Product decisions
 
 - **Three keys, four modifiers each.** Every key has a ⌃ ⌥ ⇧ ⌘ switch; none on leaves the key as macOS has it. Caps Lock with any on also taps as Escape and turns H J K L into arrows while held.
-- **Menu bar:** always visible. Filled keyboard when overrides are on, outline when off or starting, warning triangle when something needs fixing. The menu holds the status (with its fix button), **Settings…** and **Quit**.
+- **Menu bar:** visible unless **Show in menu bar** is off; opening the app again then brings up Settings. Filled keyboard when overrides are on, outline when off or starting, warning triangle when something needs fixing. The menu holds the status (with its fix button), **Settings…** and **Quit**.
 - **Settings:** one native grouped `Form` sized to its content. It opens by itself on launch only when nothing is overridden.
 - **Fresh defaults:** everything starts off. Nothing is imported from Tinycast.
 

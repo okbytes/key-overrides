@@ -6,10 +6,21 @@ struct KeyOverridesApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra {
+        MenuBarExtra(isInserted: menuBarInsertion) {
             MenuBarMenu()
         } label: {
             MenuBarLabel()
+        }
+    }
+
+    /// Read in `body` for Observation; SwiftUI echoes the binding back, so only a change writes.
+    private var menuBarInsertion: Binding<Bool> {
+        let model = AppModel.shared
+        let isInserted = model.showInMenuBar
+        return Binding {
+            isInserted
+        } set: { inserted in
+            if inserted != model.showInMenuBar { model.showInMenuBar = inserted }
         }
     }
 }
