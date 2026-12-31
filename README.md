@@ -36,8 +36,11 @@ Only one app can hold the keyboard. Turn off Karabiner-Elements, or key override
 # Build, notarize, tag and publish to GitHub Releases
 ./scripts/release.sh 0.1.0
 
-# Install or update ~/Applications/Key Overrides.app from the latest release
+# Install or update /Applications/Key Overrides.app from the latest release
 ./scripts/install.sh
+
+# Or into ~/Applications, for a Mac where /Applications is managed
+./scripts/install-user.sh
 ```
 
 ## License

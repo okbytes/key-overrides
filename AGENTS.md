@@ -9,12 +9,13 @@ Read [`docs/key-remap.md`](docs/key-remap.md) before touching `Helper/` or `KeyO
 ## Commands
 
 - Tests (engine, wire format, mailbox): `./scripts/run-tests.sh`
-- Build & install Dev (`~/Applications/Key Overrides Dev.app`, `com.okbytes.key-overrides.dev`): `./scripts/install-dev.sh`
-- Clean up Dev when finished: turn its overrides off, quit it, then delete only `~/Applications/Key Overrides Dev.app`.
+- Build & install Dev (`/Applications/Key Overrides Dev.app`, `com.okbytes.key-overrides.dev`): `./scripts/install-dev.sh`
+- Clean up Dev when finished: turn its overrides off, quit it, then delete only `/Applications/Key Overrides Dev.app`.
 - Regenerate the Xcode project after adding/removing files or editing `project.yml`: `xcodegen generate`
 - Verify a Release signature: `./scripts/verify-signature.sh <path-to-.app>`
 - Cut a signed, notarized GitHub release (only when asked): `./scripts/release.sh [version]`
 - Install/update from the latest release: `gh api repos/okbytes/key-overrides/contents/scripts/install.sh -H "Accept: application/vnd.github.raw" | bash`
+- The same into `~/Applications`, for a Mac where `/Applications` is managed: use `install-user.sh` in that command.
 
 ## Product decisions
 

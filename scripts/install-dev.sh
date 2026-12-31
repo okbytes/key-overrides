@@ -1,12 +1,19 @@
 #!/bin/bash
-# Generate the Xcode project, build a team-signed Key Overrides Dev, verify it, and install into ~/Applications.
+# Generate the Xcode project, build a team-signed Key Overrides Dev, verify it, and install into /Applications.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 DERIVED="build/DevDerivedData.noindex"
 APP_NAME="Key Overrides Dev.app"
-DEST="$HOME/Applications/$APP_NAME"
+# Set APPLICATIONS_DIR to install elsewhere. A copy already in ~/Applications is updated in place.
+if [ -z "${APPLICATIONS_DIR:-}" ]; then
+    APPLICATIONS_DIR="/Applications"
+    if [ ! -e "/Applications/$APP_NAME" ] && [ -e "$HOME/Applications/$APP_NAME" ]; then
+        APPLICATIONS_DIR="$HOME/Applications"
+    fi
+fi
+DEST="$APPLICATIONS_DIR/$APP_NAME"
 BUNDLE_ID="com.okbytes.key-overrides.dev"
 
 fail() {
@@ -29,8 +36,8 @@ xcodebuild -project KeyOverrides.xcodeproj -scheme KeyOverrides -configuration D
 BUILT_APP="$DERIVED/Build/Products/Debug/$APP_NAME"
 codesign --verify --deep --strict "$BUILT_APP" || fail "Built app failed signature verification."
 
-mkdir -p "$HOME/Applications"
-STAGING="$(mktemp -d "$HOME/Applications/.key-overrides-dev.XXXXXX")"
+mkdir -p "$APPLICATIONS_DIR"
+STAGING="$(mktemp -d "$APPLICATIONS_DIR/.key-overrides-dev.XXXXXX")"
 trap 'rm -rf "$STAGING"' EXIT
 ditto "$BUILT_APP" "$STAGING/$APP_NAME"
 codesign --verify --deep --strict "$STAGING/$APP_NAME" || fail "Staged app failed signature verification."
