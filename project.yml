@@ -1,0 +1,94 @@
+name: KeyOverrides
+options:
+  bundleIdPrefix: com.okbytes
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "6.0"
+    ARCHS: arm64
+    DEVELOPMENT_TEAM: P4RDBS9676
+    CODE_SIGN_STYLE: Manual
+    # A team identity: the helper's XPC check requires one, and it keeps the TCC grant across rebuilds.
+    CODE_SIGN_IDENTITY: "Apple Development"
+    SWIFT_STRICT_CONCURRENCY: complete
+    KEY_OVERRIDES_BUNDLE_IDENTIFIER: com.okbytes.key-overrides
+  configs:
+    Debug:
+      KEY_OVERRIDES_BUNDLE_IDENTIFIER: com.okbytes.key-overrides.dev
+    Release:
+      # Notarization requires Developer ID signing, a secure timestamp, and Hardened Runtime.
+      CODE_SIGN_IDENTITY: "Developer ID Application"
+      OTHER_CODE_SIGN_FLAGS: "--timestamp"
+      ENABLE_HARDENED_RUNTIME: YES
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_INSTALLED_PRODUCT: YES
+      STRIP_SWIFT_SYMBOLS: YES
+      DEAD_CODE_STRIPPING: YES
+
+targets:
+  KeyOverrides:
+    type: application
+    platform: macOS
+    sources:
+      - path: KeyOverrides
+    dependencies:
+      - target: KeyOverridesHelper
+        link: false
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+    # SMAppService only registers a daemon whose plist ships inside the bundle; the label and
+    # Mach service are per channel, so Key Overrides Dev runs a helper of its own. No KeepAlive:
+    # launchd starts the helper on the app's first message, and it exits once idle.
+    postBuildScripts:
+      - name: Helper LaunchDaemon
+        script: |
+          set -eu
+          label="${PRODUCT_BUNDLE_IDENTIFIER}.helper"
+          plist="${SCRIPT_OUTPUT_FILE_0}"
+          mkdir -p "$(dirname "$plist")"
+          rm -f "$plist"
+          /usr/libexec/PlistBuddy \
+            -c "Add :Label string $label" \
+            -c "Add :BundleProgram string Contents/Helpers/KeyOverridesHelper" \
+            -c "Add :AssociatedBundleIdentifiers array" \
+            -c "Add :AssociatedBundleIdentifiers:0 string $PRODUCT_BUNDLE_IDENTIFIER" \
+            -c "Add :MachServices dict" \
+            -c "Add :MachServices:$label bool true" \
+            -c "Add :ProcessType string Interactive" \
+            "$plist"
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Library/LaunchDaemons/$(PRODUCT_BUNDLE_IDENTIFIER).helper.plist
+    settings:
+      base:
+        PRODUCT_NAME: "Key Overrides"
+        PRODUCT_BUNDLE_IDENTIFIER: "$(KEY_OVERRIDES_BUNDLE_IDENTIFIER)"
+        INFOPLIST_FILE: KeyOverrides/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        COMBINE_HIDPI_IMAGES: YES
+      configs:
+        Debug:
+          PRODUCT_NAME: "Key Overrides Dev"
+
+  KeyOverridesHelper:
+    type: tool
+    platform: macOS
+    sources:
+      - KeyOverrides/Model
+      - Helper
+    settings:
+      base:
+        # The signing identifier is the daemon's label, which the app's XPC peer check matches.
+        PRODUCT_BUNDLE_IDENTIFIER: "$(KEY_OVERRIDES_BUNDLE_IDENTIFIER).helper"
+        # A bare tool signs under its file name; an embedded Info.plist makes the bundle id stick.
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        SKIP_INSTALL: YES
