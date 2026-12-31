@@ -45,11 +45,18 @@ main() {
     [ -w "$APPLICATIONS_DIR" ] ||
         fail "Can't write to $APPLICATIONS_DIR. Use install-user.sh to install into ~/Applications."
 
-    local app plist version
+    local app plist version tag
+    tag="${1:-$(gh release view --repo "$REPO" --json tagName -q .tagName)}"
+    if [ "$(plutil -extract CFBundleShortVersionString raw "$DEST/Contents/Info.plist" 2>/dev/null)" = "${tag#v}" ] &&
+        codesign --verify --deep --strict -R="$DEV_ID_REQUIREMENT" "$DEST" 2>/dev/null; then
+        echo "✓ Key Overrides ${tag#v} is already installed"
+        return
+    fi
+
     WORK_DIR="$(mktemp -d)"
 
-    echo "▸ Downloading ${1:-the latest release}…"
-    gh release download ${1:+"$1"} --repo "$REPO" --pattern 'KeyOverrides-*.zip' --dir "$WORK_DIR"
+    echo "▸ Downloading Key Overrides ${tag}…"
+    gh release download "$tag" --repo "$REPO" --pattern 'KeyOverrides-*.zip' --dir "$WORK_DIR"
     ditto -x -k "$WORK_DIR"/KeyOverrides-*.zip "$WORK_DIR"
     app="$WORK_DIR/$APP_NAME"
     [ -d "$app" ] || fail "Archive is missing $APP_NAME."
@@ -64,29 +71,25 @@ main() {
     fi
     version="$(plutil -extract CFBundleShortVersionString raw "$plist")"
 
-    if [ -x "$DEST/Contents/MacOS/Key Overrides" ] && diff -qr "$app" "$DEST" >/dev/null; then
-        echo "▸ Key Overrides $version is already installed."
-    else
-        if pgrep -qf "$DEST/Contents/MacOS/"; then
-            echo "▸ Quitting running copy…"
-            osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
-            for _ in $(seq 1 100); do
-                pgrep -qf "$DEST/Contents/MacOS/" || break
-                sleep 0.1
-            done
-            pgrep -qf "$DEST/Contents/MacOS/" && fail "Key Overrides did not quit. Quit it from the menu bar and retry."
-        fi
-
-        echo "▸ Installing $DEST"
-        STAGING_DIR="$(mktemp -d "$APPLICATIONS_DIR/.key-overrides.XXXXXX")"
-        ditto "$app" "$STAGING_DIR/$APP_NAME"
-        codesign --verify --deep --strict -R="$DEV_ID_REQUIREMENT" "$STAGING_DIR/$APP_NAME" ||
-            fail "Staged app failed signature verification."
-        rm -rf "$DEST"
-        mv "$STAGING_DIR/$APP_NAME" "$DEST"
-        rmdir "$STAGING_DIR" 2>/dev/null || true
-        STAGING_DIR=""
+    if pgrep -qf "$DEST/Contents/MacOS/"; then
+        echo "▸ Quitting running copy…"
+        osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
+        for _ in $(seq 1 100); do
+            pgrep -qf "$DEST/Contents/MacOS/" || break
+            sleep 0.1
+        done
+        pgrep -qf "$DEST/Contents/MacOS/" && fail "Key Overrides did not quit. Quit it from the menu bar and retry."
     fi
+
+    echo "▸ Installing $DEST"
+    STAGING_DIR="$(mktemp -d "$APPLICATIONS_DIR/.key-overrides.XXXXXX")"
+    ditto "$app" "$STAGING_DIR/$APP_NAME"
+    codesign --verify --deep --strict -R="$DEV_ID_REQUIREMENT" "$STAGING_DIR/$APP_NAME" ||
+        fail "Staged app failed signature verification."
+    rm -rf "$DEST"
+    mv "$STAGING_DIR/$APP_NAME" "$DEST"
+    rmdir "$STAGING_DIR" 2>/dev/null || true
+    STAGING_DIR=""
 
     open "$DEST"
     echo "✓ Key Overrides $version is running"
